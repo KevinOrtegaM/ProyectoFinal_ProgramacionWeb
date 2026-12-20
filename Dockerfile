@@ -1,3 +1,13 @@
+FROM node:22-alpine AS frontend
+
+WORKDIR /app
+
+COPY package.json vite.config.js ./
+COPY resources ./resources
+
+RUN npm install --no-audit --no-fund \
+    && npm run build
+
 FROM php:8.4-cli
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -15,6 +25,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 COPY . .
+COPY --from=frontend /app/public/build ./public/build
 
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
     && mkdir -p /var/lib/laravel \
@@ -22,4 +33,7 @@ RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "mkdir -p /var/lib/laravel && touch /var/lib/laravel/database.sqlite && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
+COPY docker/entrypoint.sh /usr/local/bin/laravel-entrypoint
+RUN chmod +x /usr/local/bin/laravel-entrypoint
+
+CMD ["laravel-entrypoint"]

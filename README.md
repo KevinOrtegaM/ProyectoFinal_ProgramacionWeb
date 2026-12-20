@@ -1,58 +1,66 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Trayectoria — Portafolio profesional
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación Laravel para presentar los currículums del equipo y permitir que cada integrante administre su información. El cliente usa HTML, CSS, JavaScript puro y Fetch API; Laravel expone la API y JWT protege las operaciones privadas.
 
-## About Laravel
+## Tecnologías
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel 13 y PHP 8.4
+- JavaScript sin frameworks, CSS y Blade
+- SQLite persistente en un volumen Docker
+- JWT con `php-open-source-saver/jwt-auth`
+- Docker Compose; Vite compila los assets durante la construcción de la imagen
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Ejecutar con Docker
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Requiere Docker Desktop con Docker Compose. Desde la raíz del proyecto, crea el archivo local de entorno y levanta la aplicación:
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+La primera construcción instala Composer y npm, compila Vite, prepara claves de Laravel/JWT en el volumen persistente, ejecuta migraciones y carga las cuentas iniciales. Abre [http://localhost:8000](http://localhost:8000). Para detenerla, presiona `Ctrl+C`; para iniciarla después, usa `docker compose up`.
 
-## Contributing
+La base SQLite se conserva en el volumen `sqlite_data` al detener o recrear el contenedor. Para borrar la base y sus datos de prueba intencionalmente, ejecuta `docker compose down -v`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Cuentas de demostración
 
-## Code of Conduct
+La clave de demostración es `PerfilDemo2026!` para las tres cuentas:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Integrante | Correo |
+|---|---|
+| Kevin Ortega | `kevin.ortega@example.test` |
+| Ryan Alegria | `ryan.alegria@example.test` |
+| Monserrat Gallardo | `monserrat.gallardo@example.test` |
 
-## Security Vulnerabilities
+Son credenciales de prueba, no contraseñas personales.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## API implementada
 
-## License
+Las rutas disponibles actualmente son:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Método | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/api/login` | Público; responde con `access_token` |
+| `GET` | `/api/me` | JWT requerido |
+| `POST` | `/api/logout` | JWT requerido |
+
+Prueba de login con PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/login `
+  -ContentType 'application/json' `
+  -Body '{"email":"kevin.ortega@example.test","password":"PerfilDemo2026!"}'
+```
+
+Para `/api/me`, envía el token devuelto en la cabecera `Authorization: Bearer <token>`. El frontend lo guarda en `localStorage`, lo envía con las solicitudes protegidas y lo elimina al cerrar sesión.
+
+## Integración frontend pendiente
+
+La portada y el panel ya están preparados para consultar perfiles y administrar cursos, habilidades, experiencias y proyectos. El backend todavía debe declarar e implementar `GET /api/perfiles`, `GET/PUT /api/perfiles/{id}` y las rutas CRUD para `/api/cursos`, `/api/habilidades`, `/api/experiencias` y `/api/proyectos`, con validación de propiedad y respuestas JSON. Hasta que estén implementadas, esas secciones mostrarán un aviso de API no disponible.
+
+Si la API se sirve desde otro host, define `VITE_API_BASE_URL` durante la compilación de Vite con el origen correspondiente; por defecto se usa el mismo host de Laravel.
+
+## Declaración sobre IA
+
+Se utilizó ChatGPT para apoyar el diseño de la interfaz, la implementación del cliente Fetch/JWT y la documentación. El equipo debe revisar y comprender el código antes de presentarlo.
