@@ -1,11 +1,11 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const TOKEN_KEY = 'trayectoria.jwt';
-const state = { profiles: [], token: localStorage.getItem(TOKEN_KEY), user: null, section: 'cursos', items: [], editing: null };
+const state = { profiles: [], token: localStorage.getItem(TOKEN_KEY), user: null, profile: null, section: 'cursos', items: [], editing: null };
 const resources = {
-    cursos: { label: 'Cursos', endpoint: '/cursos', fields: [{ key: 'nombre', label: 'Nombre del curso', required: true }, { key: 'institucion', label: 'Institución' }, { key: 'fecha', label: 'Fecha / año' }, { key: 'descripcion', label: 'Descripción', type: 'textarea' }] },
-    habilidades: { label: 'Habilidades', endpoint: '/habilidades', fields: [{ key: 'nombre', label: 'Habilidad', required: true }, { key: 'nivel', label: 'Nivel' }, { key: 'descripcion', label: 'Descripción', type: 'textarea' }] },
-    experiencias: { label: 'Experiencias', endpoint: '/experiencias', fields: [{ key: 'cargo', label: 'Cargo', required: true }, { key: 'empresa', label: 'Empresa' }, { key: 'periodo', label: 'Periodo' }, { key: 'descripcion', label: 'Descripción', type: 'textarea' }] },
-    proyectos: { label: 'Proyectos', endpoint: '/proyectos', fields: [{ key: 'nombre', label: 'Nombre del proyecto', required: true }, { key: 'rol', label: 'Rol / tecnologías' }, { key: 'url', label: 'Enlace' }, { key: 'descripcion', label: 'Descripción', type: 'textarea' }] },
+    cursos: { label: 'Cursos', endpoint: '/cursos', collection: 'courses', fields: [{ key: 'name', label: 'Nombre del curso', required: true }, { key: 'institution', label: 'Institución' }, { key: 'completion_year', label: 'Año de finalización', type: 'number' }] },
+    habilidades: { label: 'Habilidades', endpoint: '/habilidades', collection: 'skills', fields: [{ key: 'name', label: 'Habilidad', required: true }, { key: 'level', label: 'Nivel' }] },
+    experiencias: { label: 'Experiencias', endpoint: '/experiencias', collection: 'experiences', fields: [{ key: 'position', label: 'Cargo', required: true }, { key: 'company', label: 'Empresa', required: true }, { key: 'start_date', label: 'Fecha de inicio', type: 'date' }, { key: 'end_date', label: 'Fecha de término', type: 'date' }, { key: 'description', label: 'Descripción', type: 'textarea' }] },
+    proyectos: { label: 'Proyectos', endpoint: '/proyectos', collection: 'projects', fields: [{ key: 'name', label: 'Nombre del proyecto', required: true }, { key: 'project_url', label: 'Enlace del proyecto', type: 'url' }, { key: 'repository_url', label: 'Repositorio', type: 'url' }, { key: 'description', label: 'Descripción', type: 'textarea' }] },
 };
 const $ = (selector) => document.querySelector(selector);
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -26,7 +26,8 @@ async function request(path, options = {}) {
 }
 function profileInfo(profile) {
     const data = profile?.perfil || profile?.profile || profile?.data || profile || {};
-    return { ...data, id: data.id ?? profile?.id, nombre: data.nombre_completo || data.nombre || data.name || profile?.name || 'Perfil sin nombre', descripcion: data.descripcion || data.presentacion || data.bio || '', rol: data.titulo_profesional || data.titulo || data.profesion || data.role || 'Integrante del equipo', foto: data.foto || data.fotografia || data.imagen || data.photo || '', cursos: data.cursos || [], habilidades: data.habilidades || [], experiencias: data.experiencias || data.experiencias_laborales || [], proyectos: data.proyectos || [] };
+    const user = data.user || profile?.user || {};
+    return { ...data, id: data.id ?? profile?.id, nombre: data.nombre_completo || data.nombre || data.name || user.name || profile?.name || 'Perfil sin nombre', descripcion: data.descripcion || data.presentation || data.presentacion || data.bio || '', rol: data.professional_title || data.titulo_profesional || data.titulo || data.profesion || data.role || 'Integrante del equipo', foto: data.photo_path || data.foto || data.fotografia || data.imagen || data.photo || '', formacion: data.education || data.formacion || [], cursos: data.courses || data.cursos || [], habilidades: data.skills || data.habilidades || [], experiencias: data.experiences || data.experiencias || data.experiencias_laborales || [], proyectos: data.projects || data.proyectos || [] };
 }
 function renderProfiles() {
     const grid = $('#profiles-grid');
@@ -47,8 +48,9 @@ async function loadProfiles() {
     catch (error) { state.profiles = []; renderProfiles(); const note = $('#api-note'); note.hidden = false; note.textContent = `No se pudo conectar con la API (${error.message}). Verifica que el backend esté iniciado y que GET /api/perfiles esté implementado.`; }
 }
 function detailCards(items, emptyText) {
+    if (typeof items === 'string' && items.trim()) return `<p class="section-intro">${esc(items).replace(/\n/g, '<br>')}</p>`;
     if (!Array.isArray(items) || !items.length) return `<p class="section-intro">${emptyText}</p>`;
-    return `<div class="detail-list">${items.map((item) => `<article class="detail-item"><strong>${esc(item.nombre || item.cargo || item.titulo || item.name || 'Elemento')}</strong><span>${esc([item.institucion || item.empresa || item.organizacion, item.nivel || item.fecha || item.periodo || item.rol].filter(Boolean).join(' · '))}</span>${item.descripcion ? `<span>${esc(item.descripcion)}</span>` : ''}</article>`).join('')}</div>`;
+    return `<div class="detail-list">${items.map((item) => `<article class="detail-item"><strong>${esc(item.name || item.position || item.nombre || item.cargo || item.titulo || 'Elemento')}</strong><span>${esc([item.institution || item.company || item.level || item.completion_year || item.start_date, item.end_date, item.rol].filter(Boolean).join(' · '))}</span>${item.description || item.descripcion ? `<span>${esc(item.description || item.descripcion)}</span>` : ''}</article>`).join('')}</div>`;
 }
 async function showProfile(id) {
     let raw = state.profiles.find((profile, index) => String(profileInfo(profile).id ?? index) === String(id));
@@ -62,9 +64,30 @@ async function showProfile(id) {
 function clearSession() { state.token = null; state.user = null; localStorage.removeItem(TOKEN_KEY); $('#admin').hidden = true; }
 function showAdmin(user) {
     state.user = user?.user || user?.data || user || {};
-    $('#admin-profile').innerHTML = `<strong>${esc(state.user.nombre || state.user.name || state.user.email || 'Integrante')}</strong><span>${esc(state.user.email || '')}</span>`;
+    $('#admin-profile').innerHTML = `<div><strong>${esc(state.profile?.user?.name || state.user.nombre || state.user.name || state.user.email || 'Integrante')}</strong><span>${esc(state.user.email || '')}</span></div><button class="button button-outline" id="edit-profile">Editar datos profesionales</button>`;
+    $('#edit-profile').addEventListener('click', openProfileForm);
     $('#admin').hidden = false; $('#perfil').hidden = true; $('#equipo').hidden = true; $('.quote-band').hidden = true; $('#admin').scrollIntoView({ behavior: 'smooth' });
     renderTabs(); loadResources();
+}
+async function loadOwnProfile() {
+    try {
+        const response = await request('/perfiles');
+        const profiles = arrayFrom(response);
+        state.profile = response?.profile || response?.perfil || profiles.find((item) => String(item.user_id) === String(state.user?.id) || String(item.user?.id) === String(state.user?.id)) || null;
+    } catch { state.profile = state.user?.profile || null; }
+}
+function openProfileForm() {
+    if (!state.profile?.id) {
+        $('#profile-message').textContent = 'No se encontró el perfil asociado a esta cuenta. El backend debe exponer GET /api/perfiles para obtenerlo.';
+        $('#profile-dialog').showModal();
+        return;
+    }
+    $('#profile-title').value = state.profile.professional_title || '';
+    $('#profile-presentation').value = state.profile.presentation || '';
+    $('#profile-education').value = state.profile.education || '';
+    $('#profile-photo').value = state.profile.photo_path || '';
+    $('#profile-message').textContent = '';
+    $('#profile-dialog').showModal();
 }
 function renderTabs() {
     $('.admin-tabs').innerHTML = Object.entries(resources).map(([key, meta]) => `<button class="admin-tab ${state.section === key ? 'active' : ''}" role="tab" aria-selected="${state.section === key}" data-section="${key}">${meta.label}</button>`).join('');
@@ -78,7 +101,7 @@ async function loadResources() {
 function renderResourceList() {
     const meta = resources[state.section]; $('#resource-count').textContent = `${state.items.length} elemento${state.items.length === 1 ? '' : 's'} · ${meta.label}`;
     if (!state.items.length) { $('#resource-list').innerHTML = '<div class="empty-state">Todavía no hay elementos en esta sección. Añade el primero con el botón de arriba.</div>'; return; }
-    $('#resource-list').innerHTML = state.items.map((item) => `<article class="resource-row"><div><strong>${esc(item.nombre || item.cargo || item.titulo || item.name || 'Elemento')}</strong><small>${esc([item.institucion || item.empresa || item.nivel || item.rol, item.fecha || item.periodo].filter(Boolean).join(' · '))}</small></div><div class="row-actions"><button class="mini-button" data-edit="${esc(item.id)}">Editar</button><button class="mini-button delete" data-delete="${esc(item.id)}">Eliminar</button></div></article>`).join('');
+    $('#resource-list').innerHTML = state.items.map((item) => `<article class="resource-row"><div><strong>${esc(item.name || item.position || item.nombre || item.cargo || 'Elemento')}</strong><small>${esc([item.institution || item.company || item.level || item.completion_year || item.start_date, item.end_date].filter(Boolean).join(' · '))}</small></div><div class="row-actions"><button class="mini-button" data-edit="${esc(item.id)}">Editar</button><button class="mini-button delete" data-delete="${esc(item.id)}">Eliminar</button></div></article>`).join('');
     $('#resource-list').querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => openResourceForm(state.items.find((item) => String(item.id) === button.dataset.edit))));
     $('#resource-list').querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => deleteResource(button.dataset.delete)));
 }
@@ -86,7 +109,7 @@ function openResourceForm(item = null) {
     state.editing = item;
     const meta = resources[state.section];
     $('#resource-form-title').innerHTML = item ? 'Editar elemento<span class="accent">.</span>' : 'Añadir elemento<span class="accent">.</span>';
-    $('#resource-fields').innerHTML = meta.fields.map((field) => `<label for="field-${field.key}">${field.label}${field.required ? ' *' : ''}</label>${field.type === 'textarea' ? `<textarea id="field-${field.key}" name="${field.key}" ${field.required ? 'required' : ''}>${esc(item?.[field.key] || '')}</textarea>` : `<input id="field-${field.key}" name="${field.key}" type="${field.key === 'url' ? 'url' : 'text'}" value="${esc(item?.[field.key] || '')}" ${field.required ? 'required' : ''}>`}`).join('');
+    $('#resource-fields').innerHTML = meta.fields.map((field) => `<label for="field-${field.key}">${field.label}${field.required ? ' *' : ''}</label>${field.type === 'textarea' ? `<textarea id="field-${field.key}" name="${field.key}" ${field.required ? 'required' : ''}>${esc(item?.[field.key] || '')}</textarea>` : `<input id="field-${field.key}" name="${field.key}" type="${field.type || 'text'}" value="${esc(item?.[field.key] || '')}" ${field.required ? 'required' : ''}>`}`).join('');
     $('#resource-message').textContent = ''; $('#resource-dialog').showModal();
 }
 async function deleteResource(id) {
@@ -119,5 +142,22 @@ $('#resource-form').addEventListener('submit', async (event) => {
     try { await request(endpoint, { method: state.editing ? 'PUT' : 'POST', body: JSON.stringify(payload) }); $('#resource-dialog').close(); await loadResources(); }
     catch (error) { $('#resource-message').textContent = error.message; }
 });
+$('#profile-close').addEventListener('click', () => $('#profile-dialog').close());
+$('#profile-cancel').addEventListener('click', () => $('#profile-dialog').close());
+$('#profile-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!state.profile?.id) return;
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+        const response = await request(`/perfiles/${encodeURIComponent(state.profile.id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+        state.profile = response?.profile || response?.perfil || response?.data || { ...state.profile, ...payload };
+        $('#profile-dialog').close(); showAdmin(state.user); loadProfiles();
+    } catch (error) { $('#profile-message').textContent = error.message; }
+});
+async function restoreSession() {
+    if (!state.token) return;
+    try { const user = await request('/me'); state.user = user?.user || user?.data || user; await loadOwnProfile(); showAdmin(user); }
+    catch { clearSession(); }
+}
 loadProfiles();
-if (state.token) request('/me').then(showAdmin).catch(() => clearSession());
+restoreSession();
