@@ -422,6 +422,7 @@ async function deleteResource(id) {
 
 async function login(event) {
     event.preventDefault();
+    const form = event.currentTarget;
 
     const button = event.currentTarget.querySelector('[type="submit"]');
     const message = element('#login-message');
