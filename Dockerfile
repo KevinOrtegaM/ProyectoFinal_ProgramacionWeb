@@ -32,6 +32,7 @@ RUN composer install --no-interaction --prefer-dist --optimize-autoloader \
     && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 8000
+RUN printf 'upload_max_filesize=6M\npost_max_size=8M\n' > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY docker/entrypoint.sh /usr/local/bin/laravel-entrypoint
 RUN chmod +x /usr/local/bin/laravel-entrypoint
