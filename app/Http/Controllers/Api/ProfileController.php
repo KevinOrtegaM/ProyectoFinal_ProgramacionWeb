@@ -33,8 +33,7 @@ class ProfileController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $profile = Profile::query()->findOrFail($id);
-        abort_unless($profile->user_id === $request->user('api')->getKey(), 403, 'Solo puedes editar tu propio perfil.');
+        $profile = $this->ownedProfile($request, $id);
 
         $data = $request->validate([
             'professional_title' => ['sometimes', 'nullable', 'string', 'max:150'],
@@ -51,8 +50,7 @@ class ProfileController extends Controller
 
     public function uploadPhoto(Request $request, string $id): JsonResponse
     {
-        $profile = Profile::query()->findOrFail($id);
-        abort_unless($profile->user_id === $request->user('api')->getKey(), 403, 'Solo puedes editar tu propio perfil.');
+        $profile = $this->ownedProfile($request, $id);
 
         $data = $request->validate([
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -62,5 +60,16 @@ class ProfileController extends Controller
         $profile->update(['photo_path' => Storage::disk('public')->url($path)]);
 
         return response()->json($profile->load($this->publicRelations));
+    }
+
+    private function ownedProfile(Request $request, string $id): Profile
+    {
+        $profile = Profile::query()->findOrFail($id);
+
+        if ($profile->user_id !== $request->user('api')->getKey()) {
+            abort(403, 'Solo puedes editar tu propio perfil.');
+        }
+
+        return $profile;
     }
 }

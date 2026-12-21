@@ -12,6 +12,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/perfiles', [ProfileController::class, 'index']);
 Route::get('/perfiles/{id}', [ProfileController::class, 'show']);
 
+// Todas las rutas de este grupo requieren un token JWT.
 Route::middleware('auth:api')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
