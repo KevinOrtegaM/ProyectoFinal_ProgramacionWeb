@@ -3,57 +3,57 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Profile;
-use App\Models\Project;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(Project::all());
+        return response()->json($this->ownProjects($request)->orderBy('id')->get());
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'profile_id' => 'required|integer|exists:profiles,id',
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string',
-            'project_url' => 'nullable|url|max:255',
-            'repository_url' => 'nullable|url|max:255',
+            'name' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string'],
+            'project_url' => ['nullable', 'url', 'max:255'],
+            'repository_url' => ['nullable', 'url', 'max:255'],
         ]);
 
-        $profile = Profile::findOrFail($data['profile_id']);
-        unset($data['profile_id']);
-        $project = $profile->projects()->create($data);
-
-        return response()->json($project, 201);
+        return response()->json($this->ownProjects($request)->create($data), 201);
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id): JsonResponse
     {
-        return response()->json(Project::findOrFail($id));
+        return response()->json($this->ownProjects($request)->findOrFail($id));
     }
 
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): JsonResponse
     {
-        $project = Project::findOrFail($id);
+        $project = $this->ownProjects($request)->findOrFail($id);
         $data = $request->validate([
-            'name' => 'sometimes|required|string|max:150',
-            'description' => 'nullable|string',
-            'project_url' => 'nullable|url|max:255',
-            'repository_url' => 'nullable|url|max:255',
+            'name' => ['sometimes', 'required', 'string', 'max:150'],
+            'description' => ['sometimes', 'nullable', 'string'],
+            'project_url' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'repository_url' => ['sometimes', 'nullable', 'url', 'max:255'],
         ]);
         $project->update($data);
 
-        return response()->json($project);
+        return response()->json($project->refresh());
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id): JsonResponse
     {
-        Project::findOrFail($id)->delete();
+        $this->ownProjects($request)->findOrFail($id)->delete();
 
-        return response()->noContent();
+        return response()->json(null, 204);
+    }
+
+    private function ownProjects(Request $request): HasMany
+    {
+        return $request->user('api')->profile()->firstOrFail()->projects();
     }
 }

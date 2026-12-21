@@ -44,6 +44,17 @@ Las rutas disponibles actualmente son:
 | `POST` | `/api/login` | Público; responde con `access_token` |
 | `GET` | `/api/me` | JWT requerido |
 | `POST` | `/api/logout` | JWT requerido |
+| `GET` | `/api/perfiles` | Público; perfiles y currículums |
+| `GET` | `/api/perfiles/{id}` | Público; detalle de un perfil |
+| `PUT` | `/api/perfiles/{id}` | JWT; solo el propietario |
+| `GET/POST` | `/api/cursos` | JWT; cursos propios |
+| `GET/PUT/DELETE` | `/api/cursos/{id}` | JWT; solo recursos propios |
+| `GET/POST` | `/api/habilidades` | JWT; habilidades propias |
+| `GET/PUT/DELETE` | `/api/habilidades/{id}` | JWT; solo recursos propios |
+| `GET/POST` | `/api/experiencias` | JWT; experiencias propias |
+| `GET/PUT/DELETE` | `/api/experiencias/{id}` | JWT; solo recursos propios |
+| `GET/POST` | `/api/proyectos` | JWT; proyectos propios |
+| `GET/PUT/DELETE` | `/api/proyectos/{id}` | JWT; solo recursos propios |
 
 Prueba de login con PowerShell:
 
@@ -55,9 +66,11 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/login `
 
 Para `/api/me`, envía el token devuelto en la cabecera `Authorization: Bearer <token>`. El frontend lo guarda en `localStorage`, lo envía con las solicitudes protegidas y lo elimina al cerrar sesión.
 
-## Integración frontend pendiente
+## Frontend
 
-La portada y el panel ya están preparados para consultar perfiles y administrar cursos, habilidades, experiencias y proyectos. El backend todavía debe declarar e implementar `GET /api/perfiles`, `GET/PUT /api/perfiles/{id}` y las rutas CRUD para `/api/cursos`, `/api/habilidades`, `/api/experiencias` y `/api/proyectos`, con validación de propiedad y respuestas JSON. Hasta que estén implementadas, esas secciones mostrarán un aviso de API no disponible.
+La interfaz usa Blade, CSS propio y JavaScript puro. La portada consulta los perfiles públicos y los integrantes pueden administrar con JWT los cursos, habilidades, experiencias y proyectos asociados a su propio perfil. El backend valida la propiedad antes de cada cambio.
+
+Los perfiles iniciales permiten probar la portada y el login. Cada integrante debe completar la información profesional y agregar su fotografía antes de la presentación.
 
 Si la API se sirve desde otro host, define `VITE_API_BASE_URL` durante la compilación de Vite con el origen correspondiente; por defecto se usa el mismo host de Laravel.
 
