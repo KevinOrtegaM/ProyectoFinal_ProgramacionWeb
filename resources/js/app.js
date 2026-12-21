@@ -444,7 +444,7 @@ async function login(event) {
         await loadOwnProfile();
 
         element('#login-dialog').close();
-        event.currentTarget.reset();
+        form.reset();
         showAdmin();
     } catch (error) {
         message.textContent = error.message;
