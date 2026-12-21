@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
 {
@@ -46,5 +47,20 @@ class ProfileController extends Controller
         $profile->load($this->publicRelations);
 
         return response()->json($profile);
+    }
+
+    public function uploadPhoto(Request $request, string $id): JsonResponse
+    {
+        $profile = Profile::query()->findOrFail($id);
+        abort_unless($profile->user_id === $request->user('api')->getKey(), 403, 'Solo puedes editar tu propio perfil.');
+
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $path = $data['photo']->store('profiles', 'public');
+        $profile->update(['photo_path' => Storage::disk('public')->url($path)]);
+
+        return response()->json($profile->load($this->publicRelations));
     }
 }

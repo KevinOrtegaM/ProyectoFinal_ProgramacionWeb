@@ -16,6 +16,7 @@ Route::middleware('auth:api')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::put('/perfiles/{id}', [ProfileController::class, 'update']);
+    Route::post('/perfiles/{id}/foto', [ProfileController::class, 'uploadPhoto']);
 
     Route::apiResource('cursos', CourseController::class);
     Route::apiResource('habilidades', SkillController::class);

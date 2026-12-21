@@ -13,7 +13,7 @@ const initials = (name = 'Perfil') => name.trim().split(/\s+/).slice(0, 2).map((
 function arrayFrom(data) { if (Array.isArray(data)) return data; return data?.data ?? data?.perfiles ?? data?.items ?? []; }
 function apiUrl(path) { return `${API_BASE}/api${path}`; }
 async function request(path, options = {}) {
-    const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...(options.headers || {}) };
+    const headers = { Accept: 'application/json', ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...(options.headers || {}) };
     const response = await fetch(apiUrl(path), { ...options, headers });
     let payload = null;
     try { payload = await response.json(); } catch { /* Empty responses are valid for DELETE. */ }
@@ -93,6 +93,7 @@ function openProfileForm() {
     $('#profile-presentation').value = state.profile.presentation || '';
     $('#profile-education').value = state.profile.education || '';
     $('#profile-photo').value = state.profile.photo_path || '';
+    $('#profile-photo-file').value = '';
     $('#profile-message').textContent = '';
     $('#profile-dialog').showModal();
 }
@@ -161,8 +162,15 @@ $('#profile-form').addEventListener('submit', async (event) => {
     if (!state.profile?.id) return;
     const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
+        const photo = $('#profile-photo-file').files[0];
+        delete payload.photo;
         const response = await request(`/perfiles/${encodeURIComponent(state.profile.id)}`, { method: 'PUT', body: JSON.stringify(payload) });
         state.profile = response?.profile || response?.perfil || response?.data || { ...state.profile, ...payload };
+        if (photo) {
+            const form = new FormData();
+            form.append('photo', photo);
+            state.profile = await request(`/perfiles/${encodeURIComponent(state.profile.id)}/foto`, { method: 'POST', body: form });
+        }
         $('#profile-dialog').close(); showAdmin(state.user); loadProfiles();
     } catch (error) { $('#profile-message').textContent = error.message; }
 });

@@ -14,7 +14,9 @@ services:
       DB_DATABASE: /var/lib/laravel/database.sqlite
     volumes:
       - sqlite_data:/var/lib/laravel
+      - uploads_data:/var/www/html/storage/app/public
     restart: unless-stopped
 
 volumes:
   sqlite_data:
+  uploads_data:

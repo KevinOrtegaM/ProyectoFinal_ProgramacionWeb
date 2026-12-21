@@ -16,4 +16,7 @@ set +a
 touch /var/lib/laravel/database.sqlite
 php artisan migrate --force
 php artisan db:seed --force
+if [ ! -L public/storage ]; then
+    php artisan storage:link
+fi
 exec php artisan serve --host=0.0.0.0 --port=8000

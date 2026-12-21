@@ -22,6 +22,17 @@
                 </div>
                 <p class="section-intro">Conoce sus currículums, habilidades y proyectos.<br>Selecciona una tarjeta para ver más.</p>
             </div>
+            <section class="about-team" aria-labelledby="about-team-title">
+                <div class="about-team-heading">
+                    <p class="eyebrow">QUIÉNES SOMOS</p>
+                    <h2 id="about-team-title">Sobre nosotros<span class="accent">.</span></h2>
+                </div>
+                <div class="about-team-copy">
+                    <p>Somos un equipo de tres programadores y amigos que comparten el interés por la tecnología, el desarrollo web y la creación de soluciones digitales. Nos caracterizamos por el trabajo en equipo, la creatividad y el compromiso con cada proyecto, combinando nuestros conocimientos para desarrollar páginas web funcionales, intuitivas y atractivas.</p>
+                    <p>Contamos con conocimientos en Frontend y Backend, abarcando desde el diseño de interfaces y la experiencia del usuario hasta la lógica del servidor, la gestión de bases de datos y las operaciones CRUD (crear, leer, actualizar y eliminar información). Además, buscamos aplicar buenas prácticas de programación, mantener un código organizado y trabajar de manera colaborativa durante cada etapa del desarrollo.</p>
+                    <p>Nuestro objetivo es transformar ideas en proyectos funcionales, aprender constantemente y superar nuevos desafíos mediante la programación y la colaboración.</p>
+                </div>
+            </section>
             <div class="team-grid" id="profiles-grid" aria-live="polite">
                 <div class="loading-card">Cargando perfiles…</div>
             </div>
@@ -75,7 +86,9 @@
             <label for="profile-title">Título profesional</label><input id="profile-title" name="professional_title" maxlength="150">
             <label for="profile-presentation">Presentación</label><textarea id="profile-presentation" name="presentation"></textarea>
             <label for="profile-education">Formación académica</label><textarea id="profile-education" name="education"></textarea>
-            <label for="profile-photo">Ruta o URL de la fotografía</label><input id="profile-photo" name="photo_path" type="text">
+            <label for="profile-photo">Ruta o URL de la fotografía (opcional)</label><input id="profile-photo" name="photo_path" type="text" placeholder="https://...">
+            <label for="profile-photo-file">O selecciona una foto desde tu dispositivo</label><input id="profile-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <p class="photo-help">Formatos JPG, PNG o WEBP. Tamaño máximo: 5 MB.</p>
             <p class="form-message" id="profile-message" aria-live="polite"></p>
             <div class="form-actions"><button class="button button-outline" type="button" id="profile-cancel">Cancelar</button><button class="button button-primary" type="submit">Guardar perfil <span>↗</span></button></div>
         </form>
