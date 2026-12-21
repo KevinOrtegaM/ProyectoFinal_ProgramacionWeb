@@ -35,7 +35,7 @@ function renderProfiles() {
     grid.innerHTML = state.profiles.map((raw, index) => {
         const person = profileInfo(raw);
         const portrait = person.foto ? `<img src="${esc(person.foto)}" alt="Fotografía de ${esc(person.nombre)}" loading="lazy" onerror="this.outerHTML='<div class=\'portrait-fallback\'>${esc(initials(person.nombre))}</div>'">` : `<div class="portrait-fallback">${esc(initials(person.nombre))}</div>`;
-        return `<article class="profile-card" tabindex="0" role="link" data-profile="${esc(person.id ?? index)}"><div class="portrait">${portrait}<span class="portrait-tag">PERFIL 0${index + 1}</span></div><div class="card-body"><span class="card-number">INTEGRANTE 0${index + 1}</span><h3>${esc(person.nombre)}</h3><p class="card-role">${esc(person.rol)}</p><p class="card-bio">${esc(person.descripcion || 'Explora su formación, habilidades y proyectos.')}</p><span class="card-link">VER CURRÍCULUM <span>↗</span></span></div></article>`;
+        return `<article class="profile-card" tabindex="0" role="link" data-profile="${esc(person.id ?? index)}"><div class="portrait">${portrait}<span class="portrait-tag">PERFIL 0${index + 1}</span></div><div class="card-body"><span class="card-number">INTEGRANTE 0${index + 1}</span><h2>${esc(person.nombre)}</h2><p class="card-role">${esc(person.rol)}</p><p class="card-bio">${esc(person.descripcion || 'Explora su formación, habilidades y proyectos.')}</p><span class="card-link">VER CURRÍCULUM <span>↗</span></span></div></article>`;
     }).join('');
     grid.querySelectorAll('.profile-card').forEach((card) => {
         const open = () => showProfile(card.dataset.profile);
@@ -59,14 +59,21 @@ async function showProfile(id) {
     const person = profileInfo(raw);
     const image = person.foto ? `<img class="profile-portrait" src="${esc(person.foto)}" alt="Fotografía de ${esc(person.nombre)}">` : `<div class="profile-portrait portrait-fallback">${esc(initials(person.nombre))}</div>`;
     $('#profile-content').innerHTML = `<div class="profile-hero"><div><p class="eyebrow">PERFIL PROFESIONAL · TRAYECTORIA</p><h1>${esc(person.nombre)}<span class="accent">.</span></h1><p class="card-role">${esc(person.rol)}</p><p>${esc(person.descripcion || 'Perfil profesional del equipo.')}</p></div>${image}</div>${['formacion', 'cursos', 'habilidades', 'experiencias', 'proyectos'].map((key) => { const labels = { formacion: 'Formación académica', cursos: 'Cursos aprobados', habilidades: 'Habilidades técnicas', experiencias: 'Experiencia laboral', proyectos: 'Proyectos desarrollados' }; const values = person[key] || []; return `<section class="profile-block"><h3>${labels[key]}</h3>${detailCards(values, 'Información por agregar.')}</section>`; }).join('')}`;
-    $('#perfil').hidden = false; $('#equipo').hidden = true; $('.quote-band').hidden = true; $('#perfil').scrollIntoView({ behavior: 'smooth' });
+    $('#perfil').hidden = false; $('#perfil').scrollIntoView({ behavior: 'smooth' });
 }
-function clearSession() { state.token = null; state.user = null; localStorage.removeItem(TOKEN_KEY); $('#admin').hidden = true; }
+function clearSession() {
+    state.token = null; state.user = null; state.profile = null;
+    localStorage.removeItem(TOKEN_KEY);
+    $('#admin').hidden = true;
+    $('#login-open').innerHTML = 'Iniciar sesión <span aria-hidden="true">↗</span>';
+}
 function showAdmin(user) {
     state.user = user?.user || user?.data || user || {};
+    $('#login-open').innerHTML = 'Mi espacio <span aria-hidden="true">↓</span>';
     $('#admin-profile').innerHTML = `<div><strong>${esc(state.profile?.user?.name || state.user.nombre || state.user.name || state.user.email || 'Integrante')}</strong><span>${esc(state.user.email || '')}</span></div><button class="button button-outline" id="edit-profile">Editar datos profesionales</button>`;
     $('#edit-profile').addEventListener('click', openProfileForm);
-    $('#admin').hidden = false; $('#perfil').hidden = true; $('#equipo').hidden = true; $('.quote-band').hidden = true; $('#admin').scrollIntoView({ behavior: 'smooth' });
+    $('#admin').hidden = false;
+    $('#perfil').hidden = true;
     renderTabs(); loadResources();
 }
 async function loadOwnProfile() {
@@ -117,7 +124,10 @@ async function deleteResource(id) {
     try { await request(`${resources[state.section].endpoint}/${encodeURIComponent(id)}`, { method: 'DELETE' }); await loadResources(); }
     catch (error) { window.alert(`No se pudo eliminar: ${error.message}`); }
 }
-$('#login-open').addEventListener('click', () => { $('#login-message').textContent = ''; $('#login-dialog').showModal(); });
+$('#login-open').addEventListener('click', () => {
+    if (state.token) { $('#admin').scrollIntoView({ behavior: 'smooth' }); return; }
+    $('#login-message').textContent = ''; $('#login-dialog').showModal();
+});
 $('#login-close').addEventListener('click', () => $('#login-dialog').close());
 $('#login-form').addEventListener('submit', async (event) => {
     event.preventDefault(); const button = event.currentTarget.querySelector('[type=submit]'); const message = $('#login-message'); button.disabled = true; message.textContent = 'Validando credenciales…'; message.style.color = '#777a70';
@@ -128,12 +138,14 @@ $('#login-form').addEventListener('submit', async (event) => {
         state.token = token; localStorage.setItem(TOKEN_KEY, token); $('#login-dialog').close(); $('#login-form').reset();
         let currentUser = response?.user || response?.data?.user || null;
         try { currentUser = await request('/me'); } catch { /* Login response can already contain the user. */ }
+        state.user = currentUser?.user || currentUser?.data || currentUser;
+        await loadOwnProfile();
         showAdmin(currentUser);
     } catch (error) { message.textContent = error.message; message.style.color = '#a4483b'; }
     finally { button.disabled = false; }
 });
-$('#logout-button').addEventListener('click', async () => { try { if (state.token) await request('/logout', { method: 'POST' }); } catch { /* Always remove the local session, even when the API is unreachable. */ } clearSession(); $('#equipo').hidden = false; $('.quote-band').hidden = false; $('#equipo').scrollIntoView({ behavior: 'smooth' }); });
-$('#back-team').addEventListener('click', () => { $('#perfil').hidden = true; $('#equipo').hidden = false; $('.quote-band').hidden = false; $('#equipo').scrollIntoView({ behavior: 'smooth' }); });
+$('#logout-button').addEventListener('click', async () => { try { if (state.token) await request('/logout', { method: 'POST' }); } catch { /* Always remove the local session, even when the API is unreachable. */ } clearSession(); $('#perfil').hidden = true; $('#equipo').scrollIntoView({ behavior: 'smooth' }); });
+$('#back-team').addEventListener('click', () => { $('#perfil').hidden = true; $('#equipo').scrollIntoView({ behavior: 'smooth' }); });
 $('#add-resource').addEventListener('click', () => openResourceForm());
 $('#resource-close').addEventListener('click', () => $('#resource-dialog').close());
 $('#resource-cancel').addEventListener('click', () => $('#resource-dialog').close());
